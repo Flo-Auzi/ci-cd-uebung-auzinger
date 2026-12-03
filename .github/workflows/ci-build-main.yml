@@ -98,10 +98,10 @@ jobs:
           context: .
           platforms: linux/amd64
           load: true
-          tags: exercise-03:${{ steps.vars.outputs.short_sha }}
+          tags: local/app:${{ steps.vars.outputs.short_sha }}
 
       - name: Save image as artifact tar
-        run: docker save -o image-${{ steps.vars.outputs.short_sha }}.tar exercise-03:${{ steps.vars.outputs.short_sha }}
+        run: docker save -o image-${{ steps.vars.outputs.short_sha }}.tar local/app:${{ steps.vars.outputs.short_sha }}
 
       - name: Upload image artifact
         uses: actions/upload-artifact@v7
@@ -109,4 +109,33 @@ jobs:
           name: docker-image-${{ steps.vars.outputs.short_sha }}
           path: image-${{ steps.vars.outputs.short_sha }}.tar
           retention-days: 7
+
+  vulnerability-scanning:
+    needs: docker-build-artifact
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Docker image artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: docker-image-${{ needs.docker-build-artifact.outputs.short_sha }}
+          path: .
+
+      - name: Load Docker image
+        run: docker load -i image-${{ needs.docker-build-artifact.outputs.short_sha }}.tar
+      
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: local/app:${{ needs.docker-build-artifact.outputs.short_sha }}
+          format: json 
+          output: trivy-image-report.json
+          
+      - name: Grype image scan (JSON report)
+        uses: anchore/scan-action@v7.4.3
+        with:
+          image: local/app:${{ needs.docker-build-artifact.outputs.short_sha }}
+          output-format: json
+          output-file: grype-image-report.json
+          severity-cutoff: high
+          fail-build: false
           
