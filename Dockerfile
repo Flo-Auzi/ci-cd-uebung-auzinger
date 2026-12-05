@@ -9,7 +9,7 @@ RUN mvn -B -DskipTests=false package && ls -la target
 
 
 # ===== STAGE 2: Runtime =====
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:17.0.2_8-jre
 WORKDIR /app
 
 COPY --from=build /app/target/*.jar /app/app.jar

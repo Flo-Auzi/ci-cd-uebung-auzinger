@@ -129,6 +129,8 @@ jobs:
           image-ref: local/app:${{ needs.docker-build-artifact.outputs.short_sha }}
           format: json 
           output: trivy-image-report.json
+          severity: HIGH,CRITICAL
+          exit-code: '1'
 
       - name: Grype image scan (JSON report)
         uses: anchore/scan-action@v7.4.3
@@ -137,7 +139,7 @@ jobs:
           output-format: json
           output-file: grype-image-report.json
           severity-cutoff: high
-          fail-build: false
+          fail-build: true
 
       - name: Upload vulnerability reports
         if: ${{ always() }}
